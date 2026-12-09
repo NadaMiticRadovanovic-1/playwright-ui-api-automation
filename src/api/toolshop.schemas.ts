@@ -33,6 +33,17 @@ export const ProductPageSchema = z.object({
   data: z.array(ProductSchema),
 });
 
+type Category = { id: string; name: string; slug: string; sub_categories: Category[] };
+
+export const CategoryTreeSchema: z.ZodType<Category[]> = z.array(
+  z.object({
+    id,
+    name: z.string(),
+    slug: z.string(),
+    sub_categories: z.lazy(() => CategoryTreeSchema),
+  }),
+);
+
 export const CartCreatedSchema = z.object({ id });
 
 export const CartItemAddedSchema = z.object({ result: z.string() });

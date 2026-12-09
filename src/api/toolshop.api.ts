@@ -4,6 +4,7 @@ import {
   CartCreatedSchema,
   CartItemAddedSchema,
   CartSchema,
+  CategoryTreeSchema,
   InvoiceDetailSchema,
   InvoiceSchema,
   MessageSchema,
@@ -58,6 +59,10 @@ export class ToolshopApi {
 
   async searchProducts(q: string, page = 1) {
     return parse(await this.ctx.get('/products/search', { params: { q, page } }), ProductPageSchema, 'GET /products/search');
+  }
+
+  async categories() {
+    return parse(await this.ctx.get('/categories/tree'), CategoryTreeSchema, 'GET /categories/tree');
   }
 
   // ---- carts ----

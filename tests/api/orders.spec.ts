@@ -1,9 +1,10 @@
 import { test, expect } from '../../src/fixtures';
 import { buildGuestOrder, buildOrder, ORDER_POSTCODE } from '../../src/data/order';
+import { pickInStock } from '../../src/data/products';
 
 test.describe('Checkout', () => {
   test('guest order is billed to the address and totals the cart', async ({ api, guestCart }) => {
-    const [first, second] = (await api.products()).data.filter((p) => p.in_stock);
+    const [first, second] = pickInStock((await api.products()).data, 2);
     await api.addToCart(guestCart, first.id, 2);
     await api.addToCart(guestCart, second.id, 1);
     const address = await api.postcodeLookup(ORDER_POSTCODE.country, ORDER_POSTCODE.postcode);
@@ -15,7 +16,7 @@ test.describe('Checkout', () => {
   });
 
   test('customer order can be read back with its lines', async ({ api, customerApi, customer, guestCart }) => {
-    const [first, second] = (await api.products()).data.filter((p) => p.in_stock);
+    const [first, second] = pickInStock((await api.products()).data, 2);
     await api.addToCart(guestCart, first.id, 2);
     await api.addToCart(guestCart, second.id, 1);
     const address = await api.postcodeLookup(ORDER_POSTCODE.country, ORDER_POSTCODE.postcode);
@@ -36,7 +37,7 @@ test.describe('Checkout', () => {
   });
 
   test('city that does not match the postcode is rejected', async ({ api, guestCart }) => {
-    const [product] = (await api.products()).data.filter((p) => p.in_stock);
+    const [product] = pickInStock((await api.products()).data);
     await api.addToCart(guestCart, product.id, 1);
     const address = await api.postcodeLookup(ORDER_POSTCODE.country, ORDER_POSTCODE.postcode);
 

@@ -1,6 +1,14 @@
 import { test as base, expect, type APIRequestContext } from '@playwright/test';
-import { TodoPage } from './pages/todo.page';
 import { ToolshopApi } from './api/toolshop.api';
+import { AccountPage } from './pages/account.page';
+import { CartPage } from './pages/cart.page';
+import { CheckoutPage } from './pages/checkout.page';
+import { ContactPage } from './pages/contact.page';
+import { Header } from './pages/header.component';
+import { LoginPage } from './pages/login.page';
+import { ProductPage } from './pages/product.page';
+import { ProductsPage } from './pages/products.page';
+import { RegisterPage } from './pages/register.page';
 import { buildUser } from './data/user';
 
 /**
@@ -10,7 +18,15 @@ import { buildUser } from './data/user';
 type Customer = { id: string; email: string; password: string; firstName: string; lastName: string };
 
 type Fixtures = {
-  todoPage: TodoPage;
+  header: Header;
+  productsPage: ProductsPage;
+  productPage: ProductPage;
+  cartPage: CartPage;
+  checkoutPage: CheckoutPage;
+  loginPage: LoginPage;
+  accountPage: AccountPage;
+  registerPage: RegisterPage;
+  contactPage: ContactPage;
   /** Request context pointed at the Toolshop API, whatever the project's baseURL is. */
   toolshopRequest: APIRequestContext;
   /** Toolshop client without a token. */
@@ -33,6 +49,16 @@ type WorkerFixtures = {
 const jsonHeaders = { Accept: 'application/json' };
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
+  header: async ({ page }, use) => use(new Header(page)),
+  productsPage: async ({ page }, use) => use(new ProductsPage(page)),
+  productPage: async ({ page }, use) => use(new ProductPage(page)),
+  cartPage: async ({ page }, use) => use(new CartPage(page)),
+  checkoutPage: async ({ page }, use) => use(new CheckoutPage(page)),
+  loginPage: async ({ page }, use) => use(new LoginPage(page)),
+  accountPage: async ({ page }, use) => use(new AccountPage(page)),
+  registerPage: async ({ page }, use) => use(new RegisterPage(page)),
+  contactPage: async ({ page }, use) => use(new ContactPage(page)),
+
   apiURL: ['https://api.practicesoftwaretesting.com', { option: true, scope: 'worker' }],
 
   customer: [
@@ -68,23 +94,6 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     const cartId = await api.createCart();
     await use(cartId);
     await api.rawDeleteCart(cartId);
-  },
-
-  todoPage: async ({ page, isMobile }, use) => {
-    if (isMobile) {
-      await page.addInitScript(() => {
-        document.addEventListener('DOMContentLoaded', () => {
-          if (document.querySelector('meta[name="viewport"]')) return;
-          const meta = document.createElement('meta');
-          meta.name = 'viewport';
-          meta.content = 'width=device-width, initial-scale=1';
-          document.head.append(meta);
-        });
-      });
-    }
-    const todoPage = new TodoPage(page);
-    await todoPage.goto();
-    await use(todoPage);
   },
 });
 

@@ -8,6 +8,7 @@ const USED_ENDPOINTS: [method: string, path: string][] = [
   ['get', '/products'],
   ['get', '/products/{productId}'],
   ['get', '/products/search'],
+  ['get', '/categories/tree'],
   ['post', '/carts'],
   ['post', '/carts/{id}'],
   ['get', '/carts/{cartId}'],
