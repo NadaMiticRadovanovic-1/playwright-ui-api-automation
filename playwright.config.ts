@@ -2,8 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 import 'dotenv/config';
 
 const isCI = !!process.env.CI;
+const API_URL = process.env.API_BASE_URL ?? 'https://api.practicesoftwaretesting.com';
 
-export default defineConfig({
+export default defineConfig<{}, { apiURL: string }>({
   testDir: './tests',
   fullyParallel: true,
   forbidOnly: isCI,
@@ -14,6 +15,7 @@ export default defineConfig({
     ? [['github'], ['html', { open: 'never' }]]
     : [['list'], ['html', { open: 'never' }]],
   use: {
+    apiURL: API_URL,
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
     trace: 'retain-on-failure',
@@ -69,10 +71,6 @@ export default defineConfig({
     {
       name: 'api',
       testDir: './tests/api',
-      use: {
-        baseURL: process.env.API_BASE_URL ?? 'https://restful-booker.herokuapp.com',
-        extraHTTPHeaders: { Accept: 'application/json' },
-      },
     },
   ],
 });

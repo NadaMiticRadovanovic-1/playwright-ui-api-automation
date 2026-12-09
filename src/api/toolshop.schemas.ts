@@ -5,7 +5,6 @@ import { z } from 'zod';
 const id = z.string().min(1);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD');
 
-/** Product as embedded in a cart line: no brand, category or image. */
 const ProductSummarySchema = z.object({
   id,
   name: z.string().min(1),
@@ -20,7 +19,7 @@ const ProductSummarySchema = z.object({
 
 export const ProductSchema = ProductSummarySchema.extend({
   brand: z.object({ id, name: z.string() }),
-  category: z.object({ id, name: z.string(), slug: z.string() }),
+  category: z.object({ id, name: z.string(), slug: z.string().optional() }),
   product_image: z.object({ id, file_name: z.string(), title: z.string() }),
 });
 
@@ -77,12 +76,76 @@ export const UserSchema = z.object({
   address: AddressSchema,
 });
 
+export const PostcodeAddressSchema = z.object({
+  street: z.string(),
+  house_number: z.string(),
+  city: z.string().min(1),
+  state: z.string(),
+  country: z.string(),
+  postcode: z.string(),
+});
+
+export const InvoiceSchema = z.object({
+  id,
+  invoice_number: z.string().regex(/^INV-\d+$/),
+  invoice_date: z.string(),
+  billing_street: z.string(),
+  billing_city: z.string(),
+  billing_state: z.string().nullable(),
+  billing_country: z.string(),
+  billing_postal_code: z.string().nullable(),
+  subtotal: z.number().nonnegative().nullable(),
+  total: z.number().nonnegative(),
+  user_id: z.string().nullable(),
+});
+
+export const InvoiceDetailSchema = InvoiceSchema.extend({
+  status: z.string(),
+  invoicelines: z.array(
+    z.object({
+      id,
+      product_id: id,
+      unit_price: z.number().nonnegative(),
+      quantity: z.number().int().positive(),
+    }),
+  ),
+});
+
+export const MessageSchema = z.object({
+  id,
+  name: z.string(),
+  email: z.string(),
+  subject: z.string(),
+  message: z.string(),
+  status: z.literal('NEW'),
+  created_at: z.string(),
+});
+
 export type Product = z.infer<typeof ProductSchema>;
 export type ProductPage = z.infer<typeof ProductPageSchema>;
 export type Cart = z.infer<typeof CartSchema>;
 export type User = z.infer<typeof UserSchema>;
+export type PostcodeAddress = z.infer<typeof PostcodeAddressSchema>;
 
-/** What we send to POST /users/register. */
+export type GuestOrder = Order & {
+  guest_email: string;
+  guest_first_name: string;
+  guest_last_name: string;
+};
+
+export type Order = {
+  cart_id: string;
+  billing_street: string;
+  billing_city: string;
+  billing_state: string;
+  billing_country: string;
+  billing_postal_code: string;
+  payment_method: 'bank-transfer' | 'cash-on-delivery' | 'credit-card' | 'buy-now-pay-later' | 'gift-card';
+  payment_details: Record<string, unknown>;
+};
+
+export type ContactMessage = { name: string; email: string; subject: string; message: string };
+
 export type NewUser = {
   first_name: string;
   last_name: string;

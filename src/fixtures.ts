@@ -1,6 +1,5 @@
 import { test as base, expect, type APIRequestContext } from '@playwright/test';
 import { TodoPage } from './pages/todo.page';
-import { BookerApi } from './api/booker.api';
 import { ToolshopApi } from './api/toolshop.api';
 import { buildUser } from './data/user';
 
@@ -12,15 +11,11 @@ type Customer = { id: string; email: string; password: string; firstName: string
 
 type Fixtures = {
   todoPage: TodoPage;
-  /** Unauthenticated client: public endpoints and negative auth tests. */
-  bookerApi: BookerApi;
-  /** Authenticated client (token cookie): update / patch / delete. */
-  adminApi: BookerApi;
   /** Request context pointed at the Toolshop API, whatever the project's baseURL is. */
   toolshopRequest: APIRequestContext;
   /** Toolshop client without a token. */
   api: ToolshopApi;
-  /** Fresh login token for this worker's customer (tokens expire after 5 minutes, so one per test). */
+  /** Fresh login token for this worker's customer, one per test. */
   customerToken: string;
   /** Toolshop client logged in as this worker's customer. */
   customerApi: ToolshopApi;
@@ -29,20 +24,20 @@ type Fixtures = {
 };
 
 type WorkerFixtures = {
-  /** One token per worker instead of logging in before every test. */
-  adminToken: string;
   /** Toolshop API base URL; set `use: { apiURL }` in the config to point at another environment. */
   apiURL: string;
   /** A customer registered once per worker, so tests never share or lock the public demo accounts. */
   customer: Customer;
 };
 
+const jsonHeaders = { Accept: 'application/json' };
+
 export const test = base.extend<Fixtures, WorkerFixtures>({
   apiURL: ['https://api.practicesoftwaretesting.com', { option: true, scope: 'worker' }],
 
   customer: [
     async ({ playwright, apiURL }, use) => {
-      const ctx = await playwright.request.newContext({ baseURL: apiURL });
+      const ctx = await playwright.request.newContext({ baseURL: apiURL, extraHTTPHeaders: jsonHeaders });
       const user = buildUser();
       const { id } = await ToolshopApi.register(ctx, user);
       await ctx.dispose();
@@ -52,7 +47,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   ],
 
   toolshopRequest: async ({ playwright, apiURL }, use) => {
-    const ctx = await playwright.request.newContext({ baseURL: apiURL });
+    const ctx = await playwright.request.newContext({ baseURL: apiURL, extraHTTPHeaders: jsonHeaders });
     await use(ctx);
     await ctx.dispose();
   },
@@ -90,29 +85,6 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     const todoPage = new TodoPage(page);
     await todoPage.goto();
     await use(todoPage);
-  },
-
-  adminToken: [
-    async ({ playwright }, use, workerInfo) => {
-      const baseURL = workerInfo.project.use.baseURL;
-      const ctx = await playwright.request.newContext({ baseURL });
-      const token = await BookerApi.createToken(
-        ctx,
-        process.env.BOOKER_USER ?? 'admin',
-        process.env.BOOKER_PASS ?? 'password123', // public demo credentials from the service docs
-      );
-      await ctx.dispose();
-      await use(token);
-    },
-    { scope: 'worker' },
-  ],
-
-  bookerApi: async ({ request }, use) => {
-    await use(new BookerApi(request));
-  },
-
-  adminApi: async ({ request, adminToken }, use) => {
-    await use(new BookerApi(request, adminToken));
   },
 });
 

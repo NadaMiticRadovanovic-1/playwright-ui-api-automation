@@ -4,11 +4,18 @@ import {
   CartCreatedSchema,
   CartItemAddedSchema,
   CartSchema,
+  InvoiceDetailSchema,
+  InvoiceSchema,
+  MessageSchema,
+  PostcodeAddressSchema,
   ProductPageSchema,
   ProductSchema,
   TokenSchema,
   UserSchema,
+  type ContactMessage,
+  type GuestOrder,
   type NewUser,
+  type Order,
 } from './toolshop.schemas';
 
 /**
@@ -72,7 +79,44 @@ export class ToolshopApi {
     return parse(await this.ctx.get(`/carts/${cartId}`), CartSchema, `GET /carts/${cartId}`);
   }
 
+  // ---- checkout ----
+  async postcodeLookup(country: string, postcode: string) {
+    const res = await this.ctx.get('/postcode-lookup', { params: { country, postcode } });
+    return parse(res, PostcodeAddressSchema, 'GET /postcode-lookup');
+  }
+
+  async guestOrder(order: GuestOrder) {
+    return parse(await this.ctx.post('/invoices/guest', { data: order }), InvoiceSchema, 'POST /invoices/guest');
+  }
+
+  async order(order: Order) {
+    const res = await this.ctx.post('/invoices', { data: order, headers: this.authHeaders });
+    return parse(res, InvoiceSchema, 'POST /invoices');
+  }
+
+  async invoice(id: string) {
+    const res = await this.ctx.get(`/invoices/${id}`, { headers: this.authHeaders });
+    return parse(res, InvoiceDetailSchema, `GET /invoices/${id}`);
+  }
+
+  // ---- contact ----
+  async sendMessage(message: ContactMessage) {
+    return parse(await this.ctx.post('/messages', { data: message }), MessageSchema, 'POST /messages');
+  }
+
   // ---- raw (never throw) ----
+  rawGuestOrder(order: unknown) {
+    return this.ctx.post('/invoices/guest', { data: order }).then(raw);
+  }
+
+  rawSendMessage(message: unknown) {
+    return this.ctx.post('/messages', { data: message }).then(raw);
+  }
+
+  rawSetQuantity(cartId: string, body: unknown) {
+    return this.ctx.put(`/carts/${cartId}/product/quantity`, { data: body }).then(raw);
+  }
+
   rawLogin(email: string, password: string) {
     return this.ctx.post('/users/login', { data: { email, password } }).then(raw);
   }
