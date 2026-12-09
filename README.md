@@ -2,44 +2,64 @@
 
 [![Playwright Tests](https://github.com/NadaMiticRadovanovic-1/playwright-ui-api-automation/actions/workflows/playwright.yml/badge.svg)](https://github.com/NadaMiticRadovanovic-1/playwright-ui-api-automation/actions/workflows/playwright.yml)
 
-A portfolio test automation framework in **Playwright + TypeScript** covering web UI, mobile viewport and REST API testing, running in **GitHub Actions CI** on every push.
-
-Both systems under test are public, so anyone can clone and run the suite:
+A portfolio test automation framework in **Playwright + TypeScript** covering web UI, mobile and REST API testing of one realistic e-commerce application, running in **GitHub Actions CI** on every push and pull request.
 
 | Layer | System under test |
 |---|---|
-| UI (desktop + mobile) | [TodoMVC demo](https://demo.playwright.dev/todomvc) |
-| API | [Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html) |
+| UI (desktop + mobile) | [Practice Software Testing – Toolshop](https://practicesoftwaretesting.com) |
+| API | [Toolshop REST API](https://api.practicesoftwaretesting.com) · [Swagger](https://api.practicesoftwaretesting.com/api/documentation) |
+
+UI and API are the **same application**, so tests can prepare state through the API and check it in the browser, or act in the browser and check the result through the API.
 
 ## What it demonstrates
 
-- **Page Object Model**: locators as Playwright `Locator` properties (lazy, never stale), page objects hold actions only, assertions stay in tests
-- **Custom fixtures** in one place (`src/fixtures.ts`), including a **worker-scoped auth token** so tests don't log in before every test
+- **Page Object Model**: locators as Playwright `Locator` properties (lazy, never stale), page objects hold locators and actions only, assertions stay in tests
+- **Locator strategy**: the app's `data-test` attributes via `getByTestId` (`testIdAttribute: 'data-test'`), roles and labels where they fit
+- **Hybrid API + UI tests**: cart filled through the API and shown in the browser, login by putting an API token in `localStorage`, an order placed in the browser verified through the API
+- **UI checked against the API**: search counts, category filter, sorting and paging in the browser must match what the API returns
+- **Network mocking** with `page.route`: the out-of-stock case changes one API response, because stock on the shared demo changes with every order
 - **API schema validation** with [zod](https://zod.dev): every response is checked against a contract, and a failure names the exact field that broke
+- **Contract check**: every endpoint the client uses must still exist in the API's published OpenAPI spec
 - **Two kinds of API helpers**: setup helpers that throw on failure (a test never starts from a bad state) and `raw*` helpers that return status + body for negative tests
-- **Server-side verdicts**: after an update, the result is confirmed with a fresh `GET`, not trusted from the update response
-- **Negative and security cases**: requests without or with invalid tokens, invalid payloads, unknown ids, XSS-style input in the UI
-- **Test data hygiene**: every record carries a unique `QA` prefix and is deleted after the test, so the shared public service is left clean
-- **No fixed or redundant waits**: Playwright actions and web-first assertions (`expect`) wait on their own, so there is no `waitForTimeout` and no extra `waitFor()` before an action
-- **Cross-browser**: UI suite runs on Chromium, Firefox and WebKit (Safari engine)
-- **Mobile projects** (Pixel 7 and iPhone 14 emulation) selected by `@mobile` tag, running at real phone width; locale override per `describe` block
-- **CI**: type check, tests, HTML report uploaded as an artifact; retries only in CI so local runs show flakiness honestly
+- **Fixtures in one place** (`src/fixtures.ts`): a customer registered **once per worker** through the API, a fresh login token per test (tokens expire after 5 minutes), a guest cart created and deleted around each test
+- **Test data hygiene on a shared public app**: unique `QA` tags in every user, order and message; carts deleted after each test; no hard-coded products, prices or ids, because the shared catalogue changes and is reset regularly
+- **Known defects tracked with `test.fail()`**: the test passes while the bug exists and turns red when it is fixed
+- **No fixed or redundant waits**: Playwright actions and web-first assertions wait on their own; page objects wait on real events (the API response that reloads the grid, the postcode lookup)
+- **Cross-browser**: UI suite on Chromium, Firefox and WebKit; mobile suite on Pixel 7 and iPhone 14, selected by the `@mobile` tag
+- **CI**: type check, all projects, HTML report uploaded as an artifact; retries only in CI so local runs show flakiness honestly
 
 ## Project structure
 
 ```
-playwright.config.ts      # projects: ui, ui-firefox, ui-webkit, mobile, mobile-ios, api
+playwright.config.ts          # projects: ui, ui-firefox, ui-webkit, mobile, mobile-ios, api
 src/
-  fixtures.ts             # todoPage, bookerApi, adminApi, adminToken (worker scope)
-  pages/todo.page.ts      # TodoMVC page object
-  api/booker.api.ts       # Restful Booker client
-  api/schemas.ts          # zod response contracts
-  data/booking.ts         # test data builder with unique QA tag
+  fixtures.ts                 # page objects, API clients, customer (worker), loggedInPage, guestCart
+  api/toolshop.api.ts         # API client: users, products, categories, carts, orders, messages
+  api/toolshop.schemas.ts     # zod response contracts
+  api/http.ts                 # shared parse (throws) / raw (never throws) response handling
+  data/                       # builders for users, orders, messages; price helpers; product picker
+  pages/                      # header, products, product, cart, checkout, login, account, register, contact
 tests/
-  ui/todo.spec.ts         # desktop + @mobile UI tests
-  api/booking.spec.ts     # CRUD, auth, negative cases
+  api/                        # products, carts, users, orders, messages, contract
+  ui/                         # catalog, cart, checkout, auth, forms, i18n, api-to-ui, mobile (@mobile)
 .github/workflows/playwright.yml
 ```
+
+## Test coverage
+
+**120 test runs**: 36 API tests, 26 UI tests × 3 desktop browsers, 3 mobile tests × 2 devices.
+
+| Area | Covered |
+|---|---|
+| Products API | pagination, sort, details, unknown id, search, filters by category and brand |
+| Cart API | full lifecycle, quantities add up, business rule "one Thor Hammer per cart", validation (quantity 0/−1, unknown product, missing fields, unknown cart) |
+| Users API | register, duplicate email (409), weak password, login, wrong password, profile with and without a valid token |
+| Orders API | guest order totals, customer order read back with its lines, city/postcode mismatch, missing fields |
+| Catalogue UI | search vs API count, no results, HTML in search shown as text (XSS), category filter, sort and paging vs API, product details |
+| Cart and checkout UI | badge, line and total, quantity change, remove, out of stock (mocked), guest checkout end to end, guest form validation |
+| Account and forms UI | login, logout, wrong password, required fields, account page without a session, register and contact validation |
+| Language | navigation switches to German and back |
+| Mobile | navigation toggle, add to cart by tap, no horizontal scroll at phone width |
 
 ## Run locally
 
@@ -47,22 +67,35 @@ tests/
 npm ci
 npx playwright install
 npm test              # everything
-npm run test:ui       # desktop UI
+npm run test:ui       # desktop UI, Chrome
 npm run test:mobile   # mobile (Android + iPhone)
 npm run test:api      # API
 npm run report        # open the last HTML report
 ```
 
-Optional overrides go in `.env` (see `.env.example`).
+Optional overrides go in `.env` (see `.env.example`): `UI_BASE_URL` and `API_BASE_URL` point the suite at another environment.
 
-## Findings on the systems under test
+## Findings on the system under test
 
-Tests that document a deviation from expected REST behaviour stay green on the agreed rule (the request is rejected, no token is returned) and record the deviation as a test annotation, visible in the HTML report:
+Tests that hit a deviation stay green on the rule that matters and record the deviation as an annotation in the HTML report (or as a `test.fail()` known defect):
 
-- `POST /auth` with bad credentials returns **200** with `{"reason":"Bad credentials"}` instead of **401**
-- `POST /booking` with a missing required field returns a **5xx** server error instead of **400**
-- `DELETE /booking/{id}` returns **201 Created** instead of 200/204 (asserted as the service's documented behaviour)
-- The TodoMVC demo has no `<meta name="viewport">` tag, so phones render it as a 980px desktop page zoomed out to about 0.4x. Playwright's WebKit `tap()` then misses its target on iPhone. On mobile projects the `todoPage` fixture adds `width=device-width, initial-scale=1` before the page loads, so mobile tests run at real phone width (390–412px)
+**API**
+- `POST /users/register` accepts `not-an-email` as an email address (201). Tracked as a known defect with `test.fail()`
+- An out-of-stock product can be added to a cart through the API (200)
+- Without `Accept: application/json`, validation errors return a **302 redirect to an HTML page** instead of 422 JSON
+- `POST /invoices/guest` returns **201**, while the OpenAPI spec documents 200; the response has no order lines, so orders are verified with a follow-up `GET /invoices/{id}`
+- Search results return categories without `slug`, unlike the product list; products created by other users can have `description: null`, although the spec says string
+- Under parallel writes the public instance occasionally hangs for more than 15 s or answers 500; CI retries cover it and the report marks such tests as flaky
+
+**UI**
+- The register form asks for a password of **6+ characters**; the API requires **8+ with upper, lower, number and symbol**
+- Opening `/account` without a session sometimes stays on a blank page instead of redirecting to login
+- The cart's remove button is an icon with **no accessible name** (and no test id), so it is the one element located by CSS
+
+**How the app behaves (useful to know when testing it)**
+- The UI loads product lists with the HTTP **`QUERY`** method (filters in the request body), not `GET`
+- A billing address must match its postcode: the server looks the postcode up and compares city and state, so tests take the address from `/postcode-lookup`, as the checkout UI does
+- Shared data is reset regularly (product ids change) and stock changes with every order
 
 ## Author
 

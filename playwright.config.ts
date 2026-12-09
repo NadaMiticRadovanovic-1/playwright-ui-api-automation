@@ -2,8 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 import 'dotenv/config';
 
 const isCI = !!process.env.CI;
-const UI_URL = process.env.UI_BASE_URL ?? 'https://practicesoftwaretesting.com';
-const API_URL = process.env.API_BASE_URL ?? 'https://api.practicesoftwaretesting.com';
+const UI_URL = process.env.UI_BASE_URL || 'https://practicesoftwaretesting.com';
+const API_URL = process.env.API_BASE_URL || 'https://api.practicesoftwaretesting.com';
 
 export default defineConfig<{}, { apiURL: string }>({
   testDir: './tests',
