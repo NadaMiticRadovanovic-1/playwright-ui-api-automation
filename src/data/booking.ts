@@ -1,7 +1,5 @@
 import type { Booking } from '../api/schemas';
-
-/** Unique tag per run, so our data is recognisable on a shared public service. */
-export const runTag = () => `QA${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 1000)}`;
+import { runTag } from './run-tag';
 
 const day = (offset: number) => {
   const d = new Date();
