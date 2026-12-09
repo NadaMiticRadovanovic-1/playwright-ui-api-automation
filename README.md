@@ -48,7 +48,7 @@ npm ci
 npx playwright install
 npm test              # everything
 npm run test:ui       # desktop UI
-npm run test:mobile   # mobile viewport
+npm run test:mobile   # mobile (Android + iPhone)
 npm run test:api      # API
 npm run report        # open the last HTML report
 ```
