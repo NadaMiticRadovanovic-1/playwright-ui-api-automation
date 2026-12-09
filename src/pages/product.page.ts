@@ -8,7 +8,6 @@ export class ProductPage {
   readonly increaseQuantity: Locator;
   readonly addToCart: Locator;
   readonly outOfStock: Locator;
-  readonly addedToCart: Locator;
 
   constructor(readonly page: Page) {
     this.name = page.getByTestId('product-name');
@@ -17,7 +16,6 @@ export class ProductPage {
     this.increaseQuantity = page.getByTestId('increase-quantity');
     this.addToCart = page.getByTestId('add-to-cart');
     this.outOfStock = page.getByTestId('out-of-stock');
-    this.addedToCart = page.getByRole('alert').filter({ hasText: 'Product added to shopping cart.' });
   }
 
   async goto(productId: string) {

@@ -6,6 +6,7 @@ import {
   CartSchema,
   CategoryTreeSchema,
   InvoiceDetailSchema,
+  InvoicePageSchema,
   InvoiceSchema,
   MessageSchema,
   PostcodeAddressSchema,
@@ -97,6 +98,10 @@ export class ToolshopApi {
   async order(order: Order) {
     const res = await this.ctx.post('/invoices', { data: order, headers: this.authHeaders });
     return parse(res, InvoiceSchema, 'POST /invoices');
+  }
+
+  async invoices() {
+    return parse(await this.ctx.get('/invoices', { headers: this.authHeaders }), InvoicePageSchema, 'GET /invoices');
   }
 
   async invoice(id: string) {

@@ -1,13 +1,12 @@
 import { test, expect } from '../../src/fixtures';
 import type { ToolshopApi } from '../../src/api/toolshop.api';
 import type { Product } from '../../src/api/toolshop.schemas';
+import { ONE_PER_CART, pickInStock } from '../../src/data/products';
 
 const UNKNOWN_ID = '01AAAAAAAAAAAAAAAAAAAAAAAA';
 
 async function inStockProducts(api: ToolshopApi, count: number) {
-  const products = (await api.products()).data.filter((p) => p.in_stock);
-  expect(products.length, `need ${count} in-stock products on the first page`).toBeGreaterThanOrEqual(count);
-  return products.slice(0, count);
+  return pickInStock((await api.products()).data, count);
 }
 
 test.describe('Cart lifecycle', () => {
@@ -42,6 +41,19 @@ test.describe('Cart lifecycle', () => {
 
     const cart = await api.cart(guestCart);
     expect(cart.cart_items).toEqual([expect.objectContaining({ product_id: product.id, quantity: 3 })]);
+  });
+
+  test(`business rule: only one ${ONE_PER_CART} per cart`, async ({ api, guestCart }) => {
+    const limited = (await api.searchProducts(ONE_PER_CART)).data.find((p) => p.name === ONE_PER_CART);
+    test.skip(!limited, `${ONE_PER_CART} not in the shared catalogue right now`);
+
+    const twoAtOnce = await api.rawAddToCart(guestCart, { product_id: limited!.id, quantity: 2 });
+    expect(twoAtOnce.status).toBe(400);
+    expect(twoAtOnce.body).toEqual({ message: `You can only have one ${ONE_PER_CART} in the cart.` });
+
+    await api.addToCart(guestCart, limited!.id, 1);
+    expect((await api.rawAddToCart(guestCart, { product_id: limited!.id, quantity: 1 })).status, 'second one').toBe(400);
+    expect((await api.cart(guestCart)).cart_items).toEqual([expect.objectContaining({ product_id: limited!.id, quantity: 1 })]);
   });
 
   test('deleted cart is gone', async ({ api }) => {

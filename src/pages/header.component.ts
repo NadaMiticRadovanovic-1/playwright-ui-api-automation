@@ -9,6 +9,7 @@ export class Header {
   readonly userMenu: Locator;
   readonly signOut: Locator;
   readonly languageSelect: Locator;
+  readonly mobileMenuToggle: Locator;
 
   constructor(readonly page: Page) {
     this.mainMenu = page.getByRole('menubar', { name: 'Main menu' });
@@ -18,6 +19,7 @@ export class Header {
     this.userMenu = page.getByTestId('nav-menu');
     this.signOut = page.getByTestId('nav-sign-out');
     this.languageSelect = page.getByTestId('language-select');
+    this.mobileMenuToggle = page.getByRole('button', { name: 'Toggle navigation' });
   }
 
   async switchLanguage(code: 'de' | 'en' | 'es' | 'fr' | 'nl' | 'tr') {

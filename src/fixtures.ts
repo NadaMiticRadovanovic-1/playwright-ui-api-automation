@@ -1,4 +1,4 @@
-import { test as base, expect, type APIRequestContext } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { ToolshopApi } from './api/toolshop.api';
 import { AccountPage } from './pages/account.page';
 import { CartPage } from './pages/cart.page';
@@ -35,6 +35,8 @@ type Fixtures = {
   customerToken: string;
   /** Toolshop client logged in as this worker's customer. */
   customerApi: ToolshopApi;
+  /** Browser page that starts logged in as this worker's customer, with the token put in place through the API. */
+  loggedInPage: Page;
   /** Id of an empty guest cart created through the API, deleted after the test. */
   guestCart: string;
 };
@@ -88,6 +90,11 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
 
   customerApi: async ({ toolshopRequest, customerToken }, use) => {
     await use(new ToolshopApi(toolshopRequest, customerToken));
+  },
+
+  loggedInPage: async ({ page, customerToken }, use) => {
+    await page.addInitScript((token) => window.localStorage.setItem('auth-token', token), customerToken);
+    await use(page);
   },
 
   guestCart: async ({ api }, use) => {
