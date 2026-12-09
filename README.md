@@ -20,9 +20,9 @@ Both systems under test are public, so anyone can clone and run the suite:
 - **Server-side verdicts**: after an update, the result is confirmed with a fresh `GET`, not trusted from the update response
 - **Negative and security cases**: requests without or with invalid tokens, invalid payloads, unknown ids, XSS-style input in the UI
 - **Test data hygiene**: every record carries a unique `QA` prefix and is deleted after the test, so the shared public service is left clean
-- **No fixed waits**: every wait is on a condition (`expect`, element state), never `waitForTimeout`
+- **No fixed or redundant waits**: Playwright actions and web-first assertions (`expect`) wait on their own, so there is no `waitForTimeout` and no extra `waitFor()` before an action
 - **Cross-browser**: UI suite runs on Chromium, Firefox and WebKit (Safari engine)
-- **Mobile projects** (Pixel 7 and iPhone 14 emulation) selected by `@mobile` tag; locale override per `describe` block
+- **Mobile projects** (Pixel 7 and iPhone 14 emulation) selected by `@mobile` tag, running at real phone width; locale override per `describe` block
 - **CI**: type check, tests, HTML report uploaded as an artifact; retries only in CI so local runs show flakiness honestly
 
 ## Project structure
@@ -62,6 +62,7 @@ Tests that document a deviation from expected REST behaviour stay green on the a
 - `POST /auth` with bad credentials returns **200** with `{"reason":"Bad credentials"}` instead of **401**
 - `POST /booking` with a missing required field returns a **5xx** server error instead of **400**
 - `DELETE /booking/{id}` returns **201 Created** instead of 200/204 (asserted as the service's documented behaviour)
+- The TodoMVC demo has no `<meta name="viewport">` tag, so phones render it as a 980px desktop page zoomed out to about 0.4x. Playwright's WebKit `tap()` then misses its target on iPhone. On mobile projects the `todoPage` fixture adds `width=device-width, initial-scale=1` before the page loads, so mobile tests run at real phone width (390–412px)
 
 ## Author
 
