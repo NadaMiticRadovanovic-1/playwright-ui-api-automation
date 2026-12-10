@@ -2,7 +2,7 @@ name: Playwright Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'ci/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -10,7 +10,12 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      SPRINT: sprint5
+      DISABLE_LOGGING: 'true'
+      UI_BASE_URL: http://localhost:4200
+      API_BASE_URL: http://localhost:8091
     steps:
       - uses: actions/checkout@v7
 
@@ -25,18 +30,47 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      - name: Download Toolshop
+        uses: actions/checkout@v7
+        with:
+          repository: testsmith-io/practice-software-testing
+          ref: d397d9c627691b186497e218436934c196288059
+          path: toolshop
+
+      - name: Start Toolshop
+        working-directory: toolshop
+        run: |
+          docker compose -f docker-compose.yml up -d mariadb laravel-api web angular-ui
+          docker compose exec -T -u root laravel-api composer install --no-dev --optimize-autoloader --ignore-platform-req=ext-ffi --no-interaction --no-progress
+          docker compose exec -T -u root laravel-api chmod -R 777 storage bootstrap/cache
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
+      - name: Seed the database
+        working-directory: toolshop
+        run: |
+          timeout 120 bash -c 'until docker compose exec -T mariadb mysqladmin ping -h 127.0.0.1 -uuser -proot --silent; do sleep 2; done'
+          docker compose exec -T laravel-api php artisan migrate:fresh --seed --force
+
+      - name: Wait for Toolshop
+        run: |
+          timeout 120 bash -c 'until curl -sf -o /dev/null "$API_BASE_URL/products"; do sleep 3; done'
+          timeout 420 bash -c 'until curl -sf -o /dev/null "$UI_BASE_URL"; do sleep 3; done'
+
       - name: Run tests
         run: npx playwright test
-        env:
-          CI: true
+
+      - name: Show Toolshop logs
+        if: failure()
+        working-directory: toolshop
+        run: docker compose logs --tail 80 || true
 
       - name: Upload HTML report
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+          if-no-files-found: ignore
