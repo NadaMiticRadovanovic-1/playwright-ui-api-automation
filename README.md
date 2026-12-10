@@ -2,7 +2,7 @@
 
 [![Playwright Tests](https://github.com/NadaMiticRadovanovic-1/playwright-ui-api-automation/actions/workflows/playwright.yml/badge.svg)](https://github.com/NadaMiticRadovanovic-1/playwright-ui-api-automation/actions/workflows/playwright.yml)
 
-A portfolio test automation framework in **Playwright + TypeScript** covering web UI, mobile and REST API testing of one realistic e-commerce application, running in **GitHub Actions CI** on every push and pull request.
+A portfolio test automation framework in **Playwright + TypeScript** covering web UI, mobile and REST API testing of one realistic e-commerce application, running in **GitHub Actions CI** on every push to `main` and every pull request. CI starts **the whole application in Docker** and tests that copy.
 
 | Layer | System under test |
 |---|---|
@@ -26,7 +26,7 @@ UI and API are the **same application**, so tests can prepare state through the 
 - **Known defects tracked with `test.fail()`**: the test passes while the bug exists and turns red when it is fixed
 - **No fixed or redundant waits**: Playwright actions and web-first assertions wait on their own; page objects wait on real events (the API response that reloads the grid, the postcode lookup)
 - **Cross-browser**: UI suite on Chromium, Firefox and WebKit; mobile suite on Pixel 7 and iPhone 14, selected by the `@mobile` tag
-- **CI**: type check, all projects, HTML report uploaded as an artifact; retries only in CI so local runs show flakiness honestly
+- **Self-contained CI**: type check, then the application (Angular UI, Laravel API, MariaDB) starts in Docker with a freshly seeded database and all projects run against it; the HTML report is uploaded as an artifact; retries only in CI so local runs show flakiness honestly
 
 ## Project structure
 
@@ -61,7 +61,24 @@ tests/
 | Language | navigation switches to German and back |
 | Mobile | navigation toggle, add to cart by tap, no horizontal scroll at phone width |
 
+## How CI works
+
+[`.github/workflows/playwright.yml`](.github/workflows/playwright.yml) runs on every push to `main` or a `ci/**` branch, on pull requests to `main`, and manually from the Actions tab:
+
+1. Install dependencies and type check
+2. Download [Toolshop](https://github.com/testsmith-io/practice-software-testing), pinned to one commit, and start it with Docker Compose (UI on port 4200, API on port 8091)
+3. Install the Playwright browsers
+4. Seed the database and wait until the API and the UI respond
+5. Run all 120 tests and upload the HTML report (kept for 14 days)
+
+**Why not the public demo site?** Cloudflare's bot protection challenges GitHub's runners there, and the site resets its data every hour. A private copy gives every run a clean, stable environment.
+
+Toolshop belongs to Testsmith and is licensed for private, internal and non-commercial use. CI downloads it for each run; none of its code is in this repository.
+
 ## Run locally
+
+Local runs use the public demo site by default, so no Docker is needed.
+
 
 ```bash
 npm ci
@@ -85,7 +102,7 @@ Tests that hit a deviation stay green on the rule that matters and record the de
 - Without `Accept: application/json`, validation errors return a **302 redirect to an HTML page** instead of 422 JSON
 - `POST /invoices/guest` returns **201**, while the OpenAPI spec documents 200; the response has no order lines, so orders are verified with a follow-up `GET /invoices/{id}`
 - Search results return categories without `slug`, unlike the product list; products created by other users can have `description: null`, although the spec says string
-- Under parallel writes the public instance occasionally hangs for more than 15 s or answers 500; CI retries cover it and the report marks such tests as flaky
+- Under parallel writes the public instance occasionally hangs for more than 15 s or answers 500
 
 **UI**
 - The register form asks for a password of **6+ characters**; the API requires **8+ with upper, lower, number and symbol**
@@ -95,7 +112,7 @@ Tests that hit a deviation stay green on the rule that matters and record the de
 **How the app behaves (useful to know when testing it)**
 - The UI loads product lists with the HTTP **`QUERY`** method (filters in the request body), not `GET`
 - A billing address must match its postcode: the server looks the postcode up and compares city and state, so tests take the address from `/postcode-lookup`, as the checkout UI does
-- Shared data is reset regularly (product ids change) and stock changes with every order
+- The public site resets its data every hour (product ids change) and stock changes with every order
 
 ## Author
 
