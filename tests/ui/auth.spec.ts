@@ -41,11 +41,8 @@ test.describe('Login', () => {
   test('account page is not available without logging in', async ({ page, accountPage, loginPage }) => {
     await accountPage.goto();
 
-    const redirected = await loginPage.submit.waitFor({ timeout: 5_000 }).then(() => true, () => false);
-
-    await expect(accountPage.title, 'no account content without a session').toBeHidden();
-    if (!redirected) {
-      test.info().annotations.push({ type: 'finding', description: `/account without a session stays on a blank page instead of redirecting to login (${page.url()})` });
-    }
+    await expect(page).toHaveURL(/\/auth\/login$/);
+    await expect(loginPage.submit).toBeVisible();
+    await expect(accountPage.title).toBeHidden();
   });
 });
