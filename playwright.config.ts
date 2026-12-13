@@ -29,31 +29,26 @@ export default defineConfig<{}, { apiURL: string }>({
     {
       name: 'ui',
       testDir: './tests/ui',
-      grepInvert: /@mobile/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'mobile',
-      testDir: './tests/ui',
-      grep: /@mobile/,
+      testDir: './tests/mobile',
       use: { ...devices['Pixel 7'] },
     },
     {
       name: 'ui-firefox',
       testDir: './tests/ui',
-      grepInvert: /@mobile/,
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'ui-webkit',
       testDir: './tests/ui',
-      grepInvert: /@mobile/,
       use: { ...devices['Desktop Safari'] },
     },
     {
       name: 'mobile-ios',
-      testDir: './tests/ui',
-      grep: /@mobile/,
+      testDir: './tests/mobile',
       use: { ...devices['iPhone 14'] },
     },
     {

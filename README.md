@@ -25,7 +25,7 @@ UI and API are the **same application**, so tests can prepare state through the 
 - **Test data hygiene on a shared public app**: unique `QA` tags in every user, order and message; carts deleted after each test; no hard-coded products, prices or ids, because the shared catalogue changes and is reset regularly
 - **Known defects tracked with `test.fail()`**: the test passes while the bug exists and turns red when it is fixed
 - **No fixed or redundant waits**: Playwright actions and web-first assertions wait on their own; page objects wait on real events (the API response that reloads the grid, the postcode lookup)
-- **Cross-browser**: UI suite on Chromium, Firefox and WebKit; mobile suite on Pixel 7 and iPhone 14, selected by the `@mobile` tag
+- **Cross-browser**: UI suite on Chromium, Firefox and WebKit; mobile suite on Pixel 7 and iPhone 14
 - **Self-contained CI**: type check, then the application (Angular UI, Laravel API, MariaDB) starts in Docker with a freshly seeded database and all projects run against it; the HTML report is uploaded as an artifact; retries only in CI so local runs show flakiness honestly
 
 ## Project structure
@@ -41,13 +41,17 @@ src/
   pages/                      # header, products, product, cart, checkout, login, account, register, contact
 tests/
   api/                        # products, carts, users, orders, messages, contract
-  ui/                         # catalog, cart, checkout, auth, forms, i18n, api-to-ui, mobile (@mobile)
+  ui/                         # catalog, cart, checkout, auth, forms, i18n, api-to-ui
+  mobile/                     # phone navigation, tap to cart, layout at phone width
+docs/TEST-PLAN.md             # test plans, suites and test case IDs
 .github/workflows/playwright.yml
 ```
 
 ## Test coverage
 
 **120 test runs**: 36 API tests, 26 UI tests × 3 desktop browsers, 3 mobile tests × 2 devices.
+
+The tests are organised in three test plans, one per type: **TP-API** (`tests/api`), **TP-UI** (`tests/ui`) and **TP-MOB** (`tests/mobile`). Each plan is split into suites by feature, and every test case has an ID (for example `API-012`, `UI-016`, `MOB-002`) that links to the test that runs it. See [docs/TEST-PLAN.md](docs/TEST-PLAN.md).
 
 | Area | Covered |
 |---|---|

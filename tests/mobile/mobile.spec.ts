@@ -1,7 +1,7 @@
 import { test, expect } from '../../src/fixtures';
 import { pickInStock } from '../../src/data/products';
 
-test.describe('Mobile @mobile', () => {
+test.describe('Mobile', () => {
   test('menu opens from the toggle and navigates to a category', async ({ page, productsPage, header }) => {
     await productsPage.goto();
     await expect(header.mainMenu).toBeHidden();
