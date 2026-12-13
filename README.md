@@ -51,7 +51,7 @@ docs/TEST-PLAN.md             # test plans, suites and test case IDs
 
 **120 test runs**: 36 API tests, 26 UI tests × 3 desktop browsers, 3 mobile tests × 2 devices.
 
-The tests are organised in three test plans, one per type: **TP-API** (`tests/api`), **TP-UI** (`tests/ui`) and **TP-MOB** (`tests/mobile`). Each plan is split into suites by feature, and every test case has an ID (for example `API-012`, `UI-016`, `MOB-002`) that links to the test that runs it. See [docs/TEST-PLAN.md](docs/TEST-PLAN.md).
+The tests are organised in three test plans, one per type: **TP-API** (`tests/api`), **TP-UI** (`tests/ui`) and **TP-MOB** (`tests/mobile`). Each plan is split into suites by feature, and every test case has an ID (for example `API-012`, `UI-016`, `MOB-002`) that links to the test that runs it. The plans also hold **30 manual test cases** with steps and expected results, for features not automated yet (favourites, payment methods, 2FA, invoices, admin) and for checks that need a person (real phones, accessibility, visual review). See [docs/TEST-PLAN.md](docs/TEST-PLAN.md).
 
 | Area | Covered |
 |---|---|
